@@ -50,13 +50,15 @@ compose 338 ms. Robot: pending.)_
 
 ## Phase 2 — Robustness
 
-- [ ] State machine from §5.1 in one place; idle timeout → ATTRACT on every non-ATTRACT screen.
-- [ ] PAUSED screen when the track ends or `NotReadableError`; retry every 10 s; recover to ATTRACT.
-- [ ] Frame validation at load (§4.5): missing / wrong size / window outside the canvas → skip and log;
+- [x] State machine from §5.1 in one place; idle timeout → ATTRACT on every non-ATTRACT screen.
+- [x] PAUSED screen when the track ends or `NotReadableError`; retry every 10 s; recover to ATTRACT.
+- [x] Frame validation at load (§4.5): missing / wrong size / window outside the canvas → skip and log;
       no valid frames → plain photo.
-- [ ] Clean-up on return to ATTRACT: clear canvases, revoke blob URLs.
+- [x] Clean-up on return to ATTRACT: clear canvases, revoke blob URLs.
 
 **Check on robot:** start a telepresence call mid-session → PAUSED → recovers. Broken frame file is skipped.
+_(Laptop, fake camera and simulated camera loss: all pass. Robot: pending — a real call may take the camera
+without ending the track, which only the robot can show.)_
 
 ## Phase 3 — Choosing a frame
 

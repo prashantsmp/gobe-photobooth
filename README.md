@@ -28,6 +28,9 @@ Every push to `main` publishes the `public/` folder to GitHub Pages (`.github/wo
      "window": { "x": 60, "y": 200, "w": 960, "h": 1440 } }
    ```
 
+A frame that is missing, the wrong size, or has a `window` outside the canvas is skipped, and the browser console
+says why. If no frame is usable, guests get a plain photo.
+
 ## Switch the event
 
 1. Create `public/events/<event-id>.json` listing up to 6 frame ids:

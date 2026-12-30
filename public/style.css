@@ -36,8 +36,8 @@ html, body {
 .screen { display: none; }
 .screen.is-active { display: block; }
 
-/* ATTRACT */
-#screen-attract { text-align: center; padding: 0 80px; }
+/* ATTRACT + PAUSED */
+#screen-attract, #screen-paused { text-align: center; padding: 0 80px; }
 
 .title {
   margin: 640px 0 48px;
@@ -97,6 +97,7 @@ html, body {
 .countdown { display: none; font-size: 160px; font-weight: 700; line-height: 1; }
 
 #preview.is-counting .countdown { display: block; }
+#preview.is-starting .button--take,
 #preview.is-counting .cue,
 #preview.is-counting .button--take { display: none; }
 
