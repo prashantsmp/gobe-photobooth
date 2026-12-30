@@ -22,8 +22,8 @@ When a global rule conflicts with this file, follow this file.
 
 A walk-up photobooth that runs **on the GoBe telepresence robot's own screen**.
 
-Guest taps the screen → sees themselves → countdown → **one photo** is taken →
-guest swipes through the frames loaded for today's occasion and picks one →
+Guest taps the screen → swipes through the frames loaded for today's occasion and picks one →
+sees themselves inside that frame → countdown → **one photo** is taken → guest approves it →
 QR code appears → guest scans with their phone and downloads the framed photo →
 screen resets for the next guest.
 
@@ -122,11 +122,11 @@ The screen app loads `config.json` → `activeEvent` → that event file → onl
 **Changing occasion = change `activeEvent` in `config.json` and push.** No code.
 
 ### 4.4 Guest flow for frames
-- Capture happens **once**. Keep the raw full-resolution photo in memory.
-- Each frame is composed from that same raw photo. Swiping frames re-composes, never re-captures.
-- Guest picks **one** frame → that one image is uploaded → one QR.
-- If only one frame is active there is nothing to swipe: the same screen asks "Happy with your photo?" with
-  Retake / Use this, so no photo is uploaded before the guest has seen it.
+- The guest picks **one** frame first, with the camera off. The live preview then shows them inside it.
+- "Change frame" on the preview goes back to picking. "Retake" keeps the same frame.
+- After the countdown the guest sees the framed photo and approves it. Nothing is uploaded before that.
+- That one image is uploaded → one QR. The next guest starts again from the event's default frame.
+- If only one frame is active, skip the pick screen entirely.
 - Maximum 6 active frames (more is a worse experience, not a better one).
 
 **Assumption to confirm with owner:** guest chooses one frame. The alternative — guest gets the photo
@@ -143,16 +143,16 @@ The booth must never go down because of a bad frame file.
 
 ### 5.1 Screens (state machine)
 ```
-ATTRACT --tap--> PREVIEW --"Take photo"--> COUNTDOWN (3,2,1) --> CAPTURE
-   ^                                                               |
-   |                                                               v
-   |                                  CHOOSE FRAME (swipe) <--"Retake"--> back to PREVIEW
-   |                                        |
-   |                                   "Use this"
-   |                                        v
-   |                                   UPLOADING --fail x3--> ERROR ("Try again" / "Start over")
-   |                                        |
-   +--- "Done" or idle timeout -------- SHARE (QR)
+ATTRACT --tap--> PICK FRAME (swipe) --"Use this frame"--> PREVIEW --"Take photo"--> COUNTDOWN (3,2,1)
+   ^                  ^                                   |    ^                         |
+   |                  +----------"Change frame"-----------+    |                         v
+   |                                                           +------"Retake"------- REVIEW
+   |                                                                                     |
+   |                                                                                "Use this"
+   |                                                                                     v
+   |                                 ERROR ("Try again" / "Start over") <--fail x3-- UPLOADING
+   |                                                                                     |
+   +--- "Done" or idle timeout ------------------------------------------------- SHARE (QR)
 
 Any state --camera lost--> PAUSED (retry every 10 s) --camera back--> ATTRACT
 ```
@@ -167,7 +167,7 @@ Idle timeout on every non-ATTRACT screen → ATTRACT (default 60 s, in config).
 
 ### 5.3 Capture
 - Draw the current video frame to one raw canvas at the camera's real resolution.
-- Stop the camera right after capture (heat, and a guest isn't filmed while choosing a frame).
+- Stop the camera right after capture (heat, and a guest isn't filmed while reviewing the photo).
 - Restart it only on "Retake".
 
 ### 5.4 Dark faces

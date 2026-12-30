@@ -12,6 +12,7 @@ export const FOCUS = { x: 0.5, y: 0.4 };
 
 const JPEG_QUALITY = 0.9;
 const BACKGROUND = '#faf9f7';
+const EMPTY_WINDOW = '#d9d6cf'; // shows where the photo will go
 
 // The part of the source image that fills the window without stretching.
 export function coverCrop(srcW, srcH, win) {
@@ -22,6 +23,7 @@ export function coverCrop(srcW, srcH, win) {
 }
 
 // Draws the photo with the frame on top, scaled to whatever size the canvas is.
+// raw may be null (no photo yet): the frame is then shown around a plain area.
 export function drawPhoto(canvas, raw, frame) {
   const ctx = canvas.getContext('2d');
   const win = frame.window;
@@ -30,8 +32,13 @@ export function drawPhoto(canvas, raw, frame) {
   ctx.fillStyle = BACKGROUND;
   ctx.fillRect(0, 0, CANVAS.w, CANVAS.h);
 
-  const crop = coverCrop(raw.width, raw.height, win);
-  ctx.drawImage(raw, crop.sx, crop.sy, crop.sw, crop.sh, win.x, win.y, win.w, win.h);
+  if (raw) {
+    const crop = coverCrop(raw.width, raw.height, win);
+    ctx.drawImage(raw, crop.sx, crop.sy, crop.sw, crop.sh, win.x, win.y, win.w, win.h);
+  } else {
+    ctx.fillStyle = EMPTY_WINDOW;
+    ctx.fillRect(win.x, win.y, win.w, win.h);
+  }
   if (frame.image) ctx.drawImage(frame.image, 0, 0, CANVAS.w, CANVAS.h);
 }
 

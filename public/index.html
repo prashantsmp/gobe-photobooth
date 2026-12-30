@@ -29,21 +29,32 @@
       <p id="privacy" class="privacy"></p>
     </section>
 
+    <section id="screen-pick" class="screen">
+      <p class="choose-hint">Swipe to choose your frame</p>
+      <div id="choices" class="choices"></div>
+      <div class="result-actions">
+        <button id="btn-pick" class="button button--primary" type="button">Use this frame</button>
+      </div>
+    </section>
+
     <section id="screen-preview" class="screen">
       <div id="preview">
         <video id="preview-video" muted playsinline></video>
         <img id="preview-frame" alt="">
         <p class="cue">Look here ↑</p>
         <p id="countdown" class="countdown"></p>
-        <button id="btn-take" class="button button--primary button--take" type="button">Take photo</button>
+        <div class="result-actions">
+          <button id="btn-change" class="button button--secondary" type="button">Change frame</button>
+          <button id="btn-take" class="button button--primary" type="button">Take photo</button>
+        </div>
       </div>
     </section>
 
-    <section id="screen-choose" class="screen">
-      <p id="choose-hint" class="choose-hint">Swipe to choose your frame</p>
-      <div id="choices" class="choices"></div>
+    <section id="screen-review" class="screen">
+      <p class="choose-hint">Happy with your photo?</p>
+      <canvas id="review-photo" class="review-photo" role="img" aria-label="Your photo"></canvas>
       <div class="result-actions">
-        <button id="btn-choose-retake" class="button button--secondary" type="button">Retake</button>
+        <button id="btn-retake" class="button button--secondary" type="button">Retake</button>
         <button id="btn-use" class="button button--primary" type="button">Use this</button>
       </div>
     </section>

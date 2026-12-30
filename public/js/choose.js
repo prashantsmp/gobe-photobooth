@@ -1,4 +1,4 @@
-// The swipe strip on the CHOOSE screen: the guest's photo drawn once in each frame.
+// The swipe strip on the PICK screen: each frame's artwork, before any photo is taken.
 // Swiping is the browser's own touch scrolling with scroll snap (see .choices in style.css).
 import { drawPhoto } from './compose.js';
 
@@ -14,7 +14,7 @@ function centredAt(canvas) {
   return canvas.offsetLeft - (strip().clientWidth - canvas.offsetWidth) / 2;
 }
 
-export function drawChoices(raw, frames) {
+export function drawChoices(frames) {
   slides = frames.map(function (frame) {
     const canvas = document.createElement('canvas');
     canvas.className = 'choice';
@@ -22,7 +22,7 @@ export function drawChoices(raw, frames) {
     canvas.height = SLIDE.h;
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', frame.name || frame.id);
-    drawPhoto(canvas, raw, frame);
+    drawPhoto(canvas, null, frame);
     canvas.addEventListener('click', function () {
       strip().scrollTo({ left: centredAt(canvas), behavior: 'smooth' });
     });

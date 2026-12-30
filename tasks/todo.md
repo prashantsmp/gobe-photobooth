@@ -72,6 +72,13 @@ without ending the track, which only the robot can show.)_
 **Check on robot:** swiping is smooth with touch; switching `activeEvent` changes frames with zero code change.
 _(Laptop, fake camera and simulated touch: all pass, using the `default` event with 4 frames. Robot: pending.)_
 
+### Change (owner request): pick the frame before the photo
+
+- [x] PICK screen first, live preview inside the chosen frame, "Change frame", then a REVIEW screen.
+- [x] Rutab Season offers all three event frames, Rutab first.
+
+_(Laptop, fake camera and simulated touch: all pass. Robot: pending — check the live frame lines up with the photo.)_
+
 ## Phase 4 — Backend
 
 - [x] `server/worker.js` (Cloudflare Worker + KV): `POST /upload` (JPEG only, max 5 MB, random 22-char id),

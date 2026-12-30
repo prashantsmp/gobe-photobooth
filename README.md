@@ -1,6 +1,6 @@
 # GoBe Photobooth
 
-A walk-up photobooth that runs on the GoBe telepresence robot's screen. Guests take one photo, pick a frame,
+A walk-up photobooth that runs on the GoBe telepresence robot's screen. Guests pick a frame, take one photo,
 and download it by scanning a QR code. See `CLAUDE.md` for the full spec.
 
 ## Run it locally
@@ -51,7 +51,7 @@ says why. If no frame is usable, guests get a plain photo.
 2. Set `"activeEvent": "<event-id>"` in `public/config.json`.
 3. Push to `main`. No code changes needed.
 
-Guests swipe to choose when an event lists more than one frame. With one frame it just asks if they are happy with the photo.
+Guests swipe to choose a frame before the photo when an event lists more than one. With one frame that screen is skipped.
 
 ## Remove from the robot
 

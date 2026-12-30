@@ -1,25 +1,27 @@
 // GoBe Photobooth — screen app. Every screen change goes through go().
-// ATTRACT -> STARTING -> PREVIEW -> COUNTDOWN -> CHOOSE -> UPLOADING -> SHARE -> ATTRACT.
+// ATTRACT -> PICK (frame) -> STARTING -> PREVIEW -> COUNTDOWN -> REVIEW -> UPLOADING -> SHARE -> ATTRACT.
 // Upload failed -> ERROR -> UPLOADING or ATTRACT. Camera lost -> PAUSED -> ATTRACT.
-// With one frame CHOOSE is a review screen, so no photo is sent before the guest has seen it.
+// One active frame skips PICK. No photo is sent before the guest has seen it on REVIEW.
 // Over the 200-line cap on purpose: the whole guest flow reads top to bottom in one file.
 // Must run on Chromium 91: no array.at, Object.hasOwn, structuredClone, the dialog element (see CLAUDE.md §6).
 import { loadSetup } from './js/setup.js';
 import { startCamera, stopStream, captureFrame } from './js/camera.js';
-import { composePhoto, NO_FRAME, FOCUS } from './js/compose.js';
+import { composePhoto, drawPhoto, NO_FRAME, FOCUS } from './js/compose.js';
 import { drawChoices, centreOn, chosenFrame, clearChoices } from './js/choose.js';
 import { uploadPhoto } from './js/upload.js';
 import { drawQr } from './js/qr.js';
 
 const ONE_SECOND_MS = 1000;
+const REVIEW = { w: 648, h: 1152 }; // same as .review-photo in style.css
 
 // Which <section> each state shows. STARTING and COUNTDOWN are variants of the preview.
 const SECTIONS = {
   attract: 'screen-attract',
+  pick: 'screen-pick',
   starting: 'screen-preview',
   preview: 'screen-preview',
   countdown: 'screen-preview',
-  choose: 'screen-choose',
+  review: 'screen-review',
   uploading: 'screen-uploading',
   error: 'screen-error',
   share: 'screen-share',
@@ -32,7 +34,8 @@ const state = {
   timer: null,         // idle timeout, or the camera retry while PAUSED
   config: null,
   frames: [],          // usable frames for this event, never empty after start()
-  defaultFrame: null,  // shown on the preview and first on CHOOSE
+  defaultFrame: null,  // where every new guest starts
+  frame: null,         // the one this guest picked
   stream: null,
   raw: null,           // full-resolution capture, kept until the guest is done
   photo: null          // the finished JPEG
@@ -45,10 +48,11 @@ function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve,
 function go(screen) {
   state.screen = screen;
   state.step += 1;
-  if (screen === 'attract' || screen === 'starting' || screen === 'paused') {
+  if (['attract', 'pick', 'starting', 'paused'].indexOf(screen) !== -1) {
     stopCamera();
     clearPhoto();
   }
+  if (screen === 'attract' || screen === 'paused') state.frame = state.defaultFrame;
   document.querySelectorAll('.screen').forEach(function (section) {
     section.classList.toggle('is-active', section.id === SECTIONS[screen]);
   });
@@ -82,14 +86,33 @@ function stopCamera() {
 function clearPhoto() {
   state.photo = null;
   el('qr').width = 0;
+  el('review-photo').width = 0;
   el('share-url').textContent = '';
   clearChoices();
   if (state.raw) state.raw.width = 0;
   state.raw = null;
 }
 
+function showFrames() {
+  go('pick');
+  drawChoices(state.frames);
+  centreOn(state.frame);
+}
+
+function begin() {
+  if (state.screen !== 'attract') return;
+  if (state.frames.length > 1) showFrames();
+  else startSession();
+}
+
+function pickFrame() {
+  if (state.screen !== 'pick') return;
+  state.frame = chosenFrame();
+  startSession();
+}
+
 async function startSession() {
-  if (state.screen !== 'attract' && state.screen !== 'choose') return;
+  layoutPreview(state.frame);
   go('starting');
   const step = state.step;
   try {
@@ -140,31 +163,30 @@ async function takePhoto() {
   }
   try {
     state.raw = captureFrame(el('preview-video'));
-    stopCamera(); // heat, and the guest isn't filmed while choosing
+    stopCamera(); // heat, and the guest isn't filmed on the review screen
     if (state.raw.width === 0) throw new Error('camera gave an empty frame');
-    showChoices();
+    showReview();
   } catch (err) {
     console.error('[capture] failed', err);
     go('attract');
   }
 }
 
-function showChoices() {
-  const started = performance.now();
-  drawChoices(state.raw, state.frames);
-  go('choose');
-  centreOn(state.defaultFrame);
-  console.info('[choose] ' + state.frames.length + ' frames in ' + Math.round(performance.now() - started) + ' ms');
+function showReview() {
+  const canvas = el('review-photo');
+  canvas.width = REVIEW.w;
+  canvas.height = REVIEW.h;
+  drawPhoto(canvas, state.raw, state.frame);
+  go('review');
 }
 
-async function useChoice() {
-  if (state.screen !== 'choose') return;
-  const frame = chosenFrame();
+async function usePhoto() {
+  if (state.screen !== 'review') return;
   go('uploading');
   const step = state.step;
   const started = performance.now();
   try {
-    const photo = await composePhoto(state.raw, frame);
+    const photo = await composePhoto(state.raw, state.frame);
     if (step !== state.step) return;
     console.info('[compose] ' + state.raw.width + 'x' + state.raw.height + ' -> JPEG ' +
       Math.round(photo.size / 1024) + ' KB in ' + Math.round(performance.now() - started) + ' ms');
@@ -204,6 +226,7 @@ function layoutPreview(frame) {
   video.style.height = frame.window.h + 'px';
   video.style.objectPosition = (FOCUS.x * 100) + '% ' + (FOCUS.y * 100) + '%';
   if (frame.image) el('preview-frame').src = frame.image.src;
+  else el('preview-frame').removeAttribute('src');
 }
 
 async function start() {
@@ -216,12 +239,15 @@ async function start() {
     state.frames = setup.frames.length ? setup.frames : [NO_FRAME];
     state.defaultFrame = state.frames.find(function (f) { return f.id === setup.event.defaultFrame; }) ||
       state.frames[0];
-    layoutPreview(state.defaultFrame);
-    if (state.frames.length === 1) el('choose-hint').textContent = 'Happy with your photo?';
-    el('screen-attract').addEventListener('click', startSession);
+    state.frame = state.defaultFrame;
+    layoutPreview(state.frame);
+    el('btn-change').hidden = state.frames.length === 1;
+    el('screen-attract').addEventListener('click', begin);
+    el('btn-pick').addEventListener('click', pickFrame);
+    el('btn-change').addEventListener('click', function () { if (state.screen === 'preview') showFrames(); });
     el('btn-take').addEventListener('click', takePhoto);
-    el('btn-choose-retake').addEventListener('click', startSession);
-    el('btn-use').addEventListener('click', useChoice);
+    el('btn-retake').addEventListener('click', function () { if (state.screen === 'review') startSession(); });
+    el('btn-use').addEventListener('click', usePhoto);
     el('btn-again').addEventListener('click', function () { if (state.screen === 'error') sendPhoto(); });
     el('btn-over').addEventListener('click', function () { go('attract'); });
     el('btn-done').addEventListener('click', function () { go('attract'); });

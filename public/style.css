@@ -97,11 +97,11 @@ html, body {
 .countdown { display: none; font-size: 160px; font-weight: 700; line-height: 1; }
 
 #preview.is-counting .countdown { display: block; }
-#preview.is-starting .button--take,
+#preview.is-starting .result-actions,
 #preview.is-counting .cue,
-#preview.is-counting .button--take { display: none; }
+#preview.is-counting .result-actions { display: none; }
 
-/* CHOOSE: 648px slides with 216px at each side, so the first and last can sit in the middle
+/* PICK: 648px slides with 216px at each side, so the first and last can sit in the middle
    and the neighbours show at the edges. */
 .choose-hint { margin: 24px 0 0; font-size: 44px; font-weight: 700; line-height: 52px; text-align: center; }
 
@@ -130,6 +130,9 @@ html, body {
   scroll-snap-align: center;
 }
 
+/* REVIEW */
+.review-photo { position: absolute; top: 100px; left: 216px; width: 648px; height: 1152px; }
+
 /* SHARE, and the button row most screens use */
 .share-title { margin: 200px 0 60px; font-size: 80px; line-height: 1.1; text-align: center; }
 
@@ -146,7 +149,7 @@ html, body {
   justify-content: center;
 }
 
-.result-actions .button + .button { margin-left: 40px; }
+.result-actions .button:not([hidden]) + .button { margin-left: 40px; }
 
 /* Buttons */
 .button {
@@ -162,11 +165,3 @@ html, body {
 
 .button--primary { background: var(--primary); color: var(--on-primary); border: 0; }
 .button--secondary { background: var(--bg); color: var(--text); border: 2px solid var(--text); }
-
-.button--take {
-  position: absolute;
-  top: 1340px;
-  left: 50%;
-  margin-left: -260px;
-  width: 520px;
-}
