@@ -2,6 +2,8 @@
 // JSON is fetched with no-store so an edited config takes effect on the next page load.
 import { CANVAS } from './compose.js';
 
+const MAX_FRAMES = 6; // more is a worse experience, not a better one (CLAUDE.md §4.4)
+
 async function fetchJson(path) {
   const response = await fetch(path, { cache: 'no-store' });
   if (!response.ok) {
@@ -44,9 +46,14 @@ async function loadFrames(ids) {
   try {
     const allFrames = await fetchJson('frames/frames.json');
     const checked = await Promise.all(ids.map(function (id) { return checkFrame(id, allFrames); }));
-    return checked.filter(Boolean);
+    const usable = checked.filter(Boolean);
+    if (usable.length === 0) console.warn('[frames] none usable — using a plain photo');
+    if (usable.length > MAX_FRAMES) {
+      console.warn('[frames] ' + usable.length + ' active, showing the first ' + MAX_FRAMES);
+    }
+    return usable.slice(0, MAX_FRAMES);
   } catch (err) {
-    console.warn('[frames] could not read the frame list', err);
+    console.warn('[frames] could not read the frame list — using a plain photo', err);
     return [];
   }
 }

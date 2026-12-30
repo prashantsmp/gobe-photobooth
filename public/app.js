@@ -1,9 +1,12 @@
 // GoBe Photobooth — screen app. Every screen change goes through go().
-// ATTRACT -> STARTING -> PREVIEW -> COUNTDOWN -> RESULT -> ATTRACT; camera lost -> PAUSED -> ATTRACT.
+// ATTRACT -> STARTING -> PREVIEW -> COUNTDOWN -> CHOOSE -> COMPOSING -> RESULT -> ATTRACT.
+// One active frame skips CHOOSE. Camera lost -> PAUSED -> ATTRACT.
+// Over the 200-line cap on purpose: the whole guest flow reads top to bottom in one file.
 // Must run on Chromium 91: no array.at, Object.hasOwn, structuredClone, the dialog element (see CLAUDE.md §6).
 import { loadSetup } from './js/setup.js';
 import { startCamera, stopStream, captureFrame } from './js/camera.js';
-import { composePhoto, FULL_WINDOW, FOCUS } from './js/compose.js';
+import { composePhoto, NO_FRAME, FOCUS } from './js/compose.js';
+import { drawChoices, centreOn, chosenFrame, clearChoices } from './js/choose.js';
 
 const ONE_SECOND_MS = 1000;
 
@@ -13,6 +16,8 @@ const SECTIONS = {
   starting: 'screen-preview',
   preview: 'screen-preview',
   countdown: 'screen-preview',
+  choose: 'screen-choose',
+  composing: 'screen-choose',
   result: 'screen-result',
   paused: 'screen-paused'
 };
@@ -22,8 +27,8 @@ const state = {
   step: 0,             // goes up on every screen change, so slow async work can tell it is out of date
   timer: null,         // idle timeout, or the camera retry while PAUSED
   config: null,
-  window: FULL_WINDOW, // where the photo goes on the 1080 x 1920 canvas
-  frameImage: null,    // null = plain photo, no frame
+  frames: [],          // usable frames for this event, never empty after start()
+  defaultFrame: null,  // shown on the preview and first on CHOOSE
   stream: null,
   raw: null,           // full-resolution capture, kept until the guest is done
   photoUrl: null
@@ -73,12 +78,13 @@ function clearPhoto() {
   if (state.photoUrl) URL.revokeObjectURL(state.photoUrl);
   state.photoUrl = null;
   el('result-photo').removeAttribute('src');
+  clearChoices();
   if (state.raw) state.raw.width = 0;
   state.raw = null;
 }
 
 async function startSession() {
-  if (state.screen !== 'attract' && state.screen !== 'result') return;
+  if (['attract', 'choose', 'result'].indexOf(state.screen) === -1) return;
   go('starting');
   const step = state.step;
   try {
@@ -131,17 +137,39 @@ async function takePhoto() {
     state.raw = captureFrame(el('preview-video'));
     stopCamera(); // heat, and the guest isn't filmed while looking at the result
     if (state.raw.width === 0) throw new Error('camera gave an empty frame');
-    await showResult(step);
+    if (state.frames.length > 1) showChoices();
+    else await showResult(state.defaultFrame, step);
   } catch (err) {
     console.error('[capture] failed', err);
     if (step === state.step) go('attract');
   }
 }
 
-async function showResult(step) {
+function showChoices() {
+  const started = performance.now();
+  drawChoices(state.raw, state.frames);
+  go('choose');
+  centreOn(state.defaultFrame);
+  console.info('[choose] ' + state.frames.length + ' frames in ' + Math.round(performance.now() - started) + ' ms');
+}
+
+async function useChoice() {
+  if (state.screen !== 'choose') return;
+  const frame = chosenFrame();
+  go('composing');
+  const step = state.step;
+  try {
+    await showResult(frame, step);
+  } catch (err) {
+    console.error('[compose] failed', err);
+    if (step === state.step) go('attract');
+  }
+}
+
+async function showResult(frame, step) {
   const started = performance.now();
   const size = state.raw.width + 'x' + state.raw.height;
-  const blob = await composePhoto(state.raw, state.window, state.frameImage);
+  const blob = await composePhoto(state.raw, frame);
   if (step !== state.step) return;
   console.info('[compose] ' + size + ' -> JPEG ' +
     Math.round(blob.size / 1024) + ' KB in ' + Math.round(performance.now() - started) + ' ms');
@@ -153,26 +181,12 @@ async function showResult(step) {
 // Places the live preview exactly where the photo will sit in the frame, frame on top.
 function layoutPreview(frame) {
   const video = el('preview-video');
-  video.style.left = state.window.x + 'px';
-  video.style.top = state.window.y + 'px';
-  video.style.width = state.window.w + 'px';
-  video.style.height = state.window.h + 'px';
+  video.style.left = frame.window.x + 'px';
+  video.style.top = frame.window.y + 'px';
+  video.style.width = frame.window.w + 'px';
+  video.style.height = frame.window.h + 'px';
   video.style.objectPosition = (FOCUS.x * 100) + '% ' + (FOCUS.y * 100) + '%';
-  if (frame) el('preview-frame').src = 'frames/' + frame.file;
-}
-
-// Phase 1 uses one frame: the event's default, else its first. Choosing comes in Phase 3.
-// Returns the frame in use, or null for a plain photo.
-function useFrame(setup) {
-  const frame = setup.frames.find(function (f) { return f.id === setup.event.defaultFrame; }) ||
-    setup.frames[0];
-  if (!frame) {
-    console.warn('[frames] no usable frames for this event — using a plain photo');
-    return null;
-  }
-  state.frameImage = frame.image;
-  state.window = frame.window;
-  return frame;
+  if (frame.image) el('preview-frame').src = 'frames/' + frame.file;
 }
 
 async function start() {
@@ -182,9 +196,14 @@ async function start() {
     el('event-title').textContent = setup.event.title;
     el('privacy').textContent = 'Photos are kept for ' + setup.config.retentionHours +
       ' hours so you can download them, then deleted.';
-    layoutPreview(useFrame(setup));
+    state.frames = setup.frames.length ? setup.frames : [NO_FRAME];
+    state.defaultFrame = state.frames.find(function (f) { return f.id === setup.event.defaultFrame; }) ||
+      state.frames[0];
+    layoutPreview(state.defaultFrame);
     el('screen-attract').addEventListener('click', startSession);
     el('btn-take').addEventListener('click', takePhoto);
+    el('btn-choose-retake').addEventListener('click', startSession);
+    el('btn-use').addEventListener('click', useChoice);
     el('btn-retake').addEventListener('click', startSession);
     el('btn-done').addEventListener('click', function () { go('attract'); });
     document.addEventListener('pointerdown', function () {

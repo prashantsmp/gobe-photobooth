@@ -3,6 +3,9 @@
 export const CANVAS = { w: 1080, h: 1920 };
 export const FULL_WINDOW = { x: 0, y: 0, w: CANVAS.w, h: CANVAS.h };
 
+// Used when an event has no usable frame: the photo fills the whole canvas.
+export const NO_FRAME = { id: 'none', window: FULL_WINDOW, image: null };
+
 // Where the crop sits inside the photo. Same meaning as CSS object-position,
 // so the live preview (object-position: 50% 40%) shows exactly what gets saved.
 export const FOCUS = { x: 0.5, y: 0.4 };
@@ -18,19 +21,25 @@ export function coverCrop(srcW, srcH, win) {
   return { sx: (srcW - sw) * FOCUS.x, sy: (srcH - sh) * FOCUS.y, sw: sw, sh: sh };
 }
 
-// frameImage may be null (no valid frame): the photo then fills the whole canvas.
-export function composePhoto(raw, win, frameImage) {
-  const canvas = document.createElement('canvas');
-  canvas.width = CANVAS.w;
-  canvas.height = CANVAS.h;
+// Draws the photo with the frame on top, scaled to whatever size the canvas is.
+export function drawPhoto(canvas, raw, frame) {
   const ctx = canvas.getContext('2d');
+  const win = frame.window;
+  ctx.scale(canvas.width / CANVAS.w, canvas.height / CANVAS.h);
   ctx.imageSmoothingQuality = 'high';
   ctx.fillStyle = BACKGROUND;
   ctx.fillRect(0, 0, CANVAS.w, CANVAS.h);
 
   const crop = coverCrop(raw.width, raw.height, win);
   ctx.drawImage(raw, crop.sx, crop.sy, crop.sw, crop.sh, win.x, win.y, win.w, win.h);
-  if (frameImage) ctx.drawImage(frameImage, 0, 0, CANVAS.w, CANVAS.h);
+  if (frame.image) ctx.drawImage(frame.image, 0, 0, CANVAS.w, CANVAS.h);
+}
+
+export function composePhoto(raw, frame) {
+  const canvas = document.createElement('canvas');
+  canvas.width = CANVAS.w;
+  canvas.height = CANVAS.h;
+  drawPhoto(canvas, raw, frame);
 
   return new Promise(function (resolve, reject) {
     canvas.toBlob(function (blob) {

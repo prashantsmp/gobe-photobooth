@@ -62,12 +62,13 @@ without ending the track, which only the robot can show.)_
 
 ## Phase 3 — Choosing a frame
 
-- [ ] CHOOSE FRAME screen: swipe between active frames, re-compose from the same raw photo.
-- [ ] Skip the screen when only one frame is active; cap at 6 frames.
+- [x] CHOOSE FRAME screen: swipe between active frames, re-compose from the same raw photo.
+- [x] Skip the screen when only one frame is active; cap at 6 frames.
 - [x] More events to prove switching occasion = config + PNGs only: `al-shera-exhibition`, `move-to-al-shera`,
       `rutab-season`. _(Laptop, fake camera: passed. Robot: pending.)_
 
 **Check on robot:** swiping is smooth with touch; switching `activeEvent` changes frames with zero code change.
+_(Laptop, fake camera and simulated touch: all pass, using the `default` event with 4 frames. Robot: pending.)_
 
 ## Phase 4 — Backend
 

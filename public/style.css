@@ -101,6 +101,35 @@ html, body {
 #preview.is-counting .cue,
 #preview.is-counting .button--take { display: none; }
 
+/* CHOOSE: 648px slides with 216px at each side, so the first and last can sit in the middle
+   and the neighbours show at the edges. */
+.choose-hint { margin: 24px 0 0; font-size: 44px; font-weight: 700; line-height: 52px; text-align: center; }
+
+.choices {
+  position: absolute;
+  top: 100px;
+  left: 0;
+  width: 1080px;
+  height: 1152px;
+  display: flex;
+  overflow-x: scroll;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.choices::-webkit-scrollbar { display: none; }
+
+/* Spacers instead of padding: Chromium 91 drops the end padding of a scrolling flex row. */
+.choices::before, .choices::after { content: ""; flex: 0 0 196px; }
+
+.choice {
+  flex: 0 0 648px;
+  height: 1152px;
+  margin: 0 20px;
+  scroll-snap-align: center;
+}
+
 /* RESULT */
 .result-photo {
   position: absolute;
