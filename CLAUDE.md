@@ -125,7 +125,8 @@ The screen app loads `config.json` → `activeEvent` → that event file → onl
 - Capture happens **once**. Keep the raw full-resolution photo in memory.
 - Each frame is composed from that same raw photo. Swiping frames re-composes, never re-captures.
 - Guest picks **one** frame → that one image is uploaded → one QR.
-- If only one frame is active, skip the choose screen entirely.
+- If only one frame is active there is nothing to swipe: the same screen asks "Happy with your photo?" with
+  Retake / Use this, so no photo is uploaded before the guest has seen it.
 - Maximum 6 active frames (more is a worse experience, not a better one).
 
 **Assumption to confirm with owner:** guest chooses one frame. The alternative — guest gets the photo
@@ -234,6 +235,7 @@ GitHub Pages can't receive uploads, so a small server is needed for the QR link.
 - KV deletes each photo by itself after `retentionHours` (default 24). No clean-up job.
 - Max upload size 5 MB. Reject anything that isn't a JPEG.
 - No listing page. No guessable IDs. Request logs stay off: they would record IP addresses and photo links.
+- At most 12 uploads a minute from one internet address.
 - Free limits: 1,000 photos a day, 1 GB stored.
 
 ---
@@ -245,7 +247,7 @@ Every timer, size, and URL lives here. No magic numbers in code.
 ```json
 {
   "activeEvent": "default",
-  "uploadUrl": "https://<host>/upload",
+  "uploadUrl": "https://gobe-photobooth.gobe-booth.workers.dev/upload",
   "camera": {
     "labelMatch": "2bc5:0511",
     "width": 1280,
@@ -255,6 +257,9 @@ Every timer, size, and URL lives here. No magic numbers in code.
   "countdownSeconds": 3,
   "idleTimeoutSeconds": 60,
   "cameraRetrySeconds": 10,
+  "uploadTimeoutSeconds": 10,
+  "uploadTries": 3,
+  "uploadRetrySeconds": 2,
   "shareScreenSeconds": 60,
   "soundVolume": 0.6,
   "retentionHours": 24
@@ -331,7 +336,7 @@ If you think one of these is needed, write down why and ask. Do not build it.
   index.html  style.css  config.json
   app.js    # screen flow (ES module entry)
   js/       # one job per file: setup.js (load config/event/frames), camera.js, compose.js
-  vendor/qrcode.min.js
+  vendor/qrcode.js
   frames/   (see §4)
   events/   (see §4)
 /server     # not published; deployed separately

@@ -40,7 +40,7 @@
     </section>
 
     <section id="screen-choose" class="screen">
-      <p class="choose-hint">Swipe to choose your frame</p>
+      <p id="choose-hint" class="choose-hint">Swipe to choose your frame</p>
       <div id="choices" class="choices"></div>
       <div class="result-actions">
         <button id="btn-choose-retake" class="button button--secondary" type="button">Retake</button>
@@ -48,10 +48,24 @@
       </div>
     </section>
 
-    <section id="screen-result" class="screen">
-      <img id="result-photo" class="result-photo" alt="Your photo">
+    <section id="screen-uploading" class="screen">
+      <h1 class="title">Getting your photo ready…</h1>
+    </section>
+
+    <section id="screen-error" class="screen">
+      <h1 class="title">We couldn't send your photo</h1>
+      <p class="tap-hint">The internet connection may have dropped.</p>
       <div class="result-actions">
-        <button id="btn-retake" class="button button--secondary" type="button">Retake</button>
+        <button id="btn-over" class="button button--secondary" type="button">Start over</button>
+        <button id="btn-again" class="button button--primary" type="button">Try again</button>
+      </div>
+    </section>
+
+    <section id="screen-share" class="screen">
+      <h1 class="share-title">Scan to get your photo</h1>
+      <canvas id="qr" class="qr" role="img" aria-label="QR code with the link to your photo"></canvas>
+      <p id="share-url" class="share-url"></p>
+      <div class="result-actions">
         <button id="btn-done" class="button button--primary" type="button">Done</button>
       </div>
     </section>

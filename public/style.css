@@ -36,8 +36,8 @@ html, body {
 .screen { display: none; }
 .screen.is-active { display: block; }
 
-/* ATTRACT + PAUSED */
-#screen-attract, #screen-paused { text-align: center; padding: 0 80px; }
+/* ATTRACT and the other message screens */
+#screen-attract, #screen-paused, #screen-uploading, #screen-error { text-align: center; padding: 0 80px; }
 
 .title {
   margin: 640px 0 48px;
@@ -130,15 +130,12 @@ html, body {
   scroll-snap-align: center;
 }
 
-/* RESULT */
-.result-photo {
-  position: absolute;
-  top: 100px;
-  left: 216px;
-  width: 648px;
-  height: 1152px;
-  border: 1px solid var(--border);
-}
+/* SHARE, and the button row most screens use */
+.share-title { margin: 200px 0 60px; font-size: 80px; line-height: 1.1; text-align: center; }
+
+.qr { display: block; margin: 0 auto; }
+
+.share-url { margin: 32px 0 0; font-size: 28px; text-align: center; color: var(--muted); }
 
 .result-actions {
   position: absolute;

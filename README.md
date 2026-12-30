@@ -51,7 +51,7 @@ says why. If no frame is usable, guests get a plain photo.
 2. Set `"activeEvent": "<event-id>"` in `public/config.json`.
 3. Push to `main`. No code changes needed.
 
-Guests swipe to choose when an event lists more than one frame. With one frame that screen is skipped.
+Guests swipe to choose when an event lists more than one frame. With one frame it just asks if they are happy with the photo.
 
 ## Remove from the robot
 

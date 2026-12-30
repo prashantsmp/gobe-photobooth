@@ -6,10 +6,11 @@ const HOST = 'https://photos.example';
 const BOOTH = 'https://prashantsmp.github.io';
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 
-function fakeEnv() {
+function fakeEnv({ withinLimit = true } = {}) {
   const saved = new Map();
   return {
     saved,
+    UPLOADS: { async limit() { return { success: withinLimit }; } },
     PHOTOS: {
       async put(id, value, options) { saved.set(id, { value, options }); },
       async get(id) { return saved.has(id) ? saved.get(id).value : null; }
@@ -65,8 +66,15 @@ test('answers the browser permission check for the booth only', async () => {
   assert.equal((await ask('https://elsewhere.example')).status, 403);
 });
 
+test('refuses uploads over the rate limit without saving them', async () => {
+  const env = fakeEnv({ withinLimit: false });
+
+  assert.equal((await post(env, JPEG)).status, 429);
+  assert.equal(env.saved.size, 0);
+});
+
 test('reports a storage failure so the booth can try again', async () => {
-  const env = { PHOTOS: { async put() { throw new Error('daily limit'); } } };
+  const env = { ...fakeEnv(), PHOTOS: { async put() { throw new Error('daily limit'); } } };
   assert.equal((await post(env, JPEG)).status, 503);
 });
 

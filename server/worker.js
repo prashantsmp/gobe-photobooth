@@ -25,6 +25,10 @@ function reply(status, body, origin) {
 }
 
 async function upload(request, env, origin) {
+  // The Origin check stops other websites, not scripts, so also cap how fast one address can upload.
+  const { success } = await env.UPLOADS.limit({ key: request.headers.get('CF-Connecting-IP') || 'unknown' });
+  if (!success) return reply(429, { error: 'Too many uploads, wait a minute' }, origin);
+
   // The runtime holds the body to this length, so checking it first keeps memory use bounded.
   const length = Number(request.headers.get('Content-Length'));
   if (!length) return reply(411, { error: 'Content-Length is required' }, origin);

@@ -1,6 +1,6 @@
 {
   "activeEvent": "rutab-season",
-  "uploadUrl": "https://<host>/upload",
+  "uploadUrl": "https://gobe-photobooth.gobe-booth.workers.dev/upload",
   "camera": {
     "labelMatch": "2bc5:0511",
     "width": 1280,
@@ -10,6 +10,9 @@
   "countdownSeconds": 3,
   "idleTimeoutSeconds": 60,
   "cameraRetrySeconds": 10,
+  "uploadTimeoutSeconds": 10,
+  "uploadTries": 3,
+  "uploadRetrySeconds": 2,
   "shareScreenSeconds": 60,
   "soundVolume": 0.6,
   "retentionHours": 24

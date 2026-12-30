@@ -1,12 +1,15 @@
 // GoBe Photobooth — screen app. Every screen change goes through go().
-// ATTRACT -> STARTING -> PREVIEW -> COUNTDOWN -> CHOOSE -> COMPOSING -> RESULT -> ATTRACT.
-// One active frame skips CHOOSE. Camera lost -> PAUSED -> ATTRACT.
+// ATTRACT -> STARTING -> PREVIEW -> COUNTDOWN -> CHOOSE -> UPLOADING -> SHARE -> ATTRACT.
+// Upload failed -> ERROR -> UPLOADING or ATTRACT. Camera lost -> PAUSED -> ATTRACT.
+// With one frame CHOOSE is a review screen, so no photo is sent before the guest has seen it.
 // Over the 200-line cap on purpose: the whole guest flow reads top to bottom in one file.
 // Must run on Chromium 91: no array.at, Object.hasOwn, structuredClone, the dialog element (see CLAUDE.md §6).
 import { loadSetup } from './js/setup.js';
 import { startCamera, stopStream, captureFrame } from './js/camera.js';
 import { composePhoto, NO_FRAME, FOCUS } from './js/compose.js';
 import { drawChoices, centreOn, chosenFrame, clearChoices } from './js/choose.js';
+import { uploadPhoto } from './js/upload.js';
+import { drawQr } from './js/qr.js';
 
 const ONE_SECOND_MS = 1000;
 
@@ -17,8 +20,9 @@ const SECTIONS = {
   preview: 'screen-preview',
   countdown: 'screen-preview',
   choose: 'screen-choose',
-  composing: 'screen-choose',
-  result: 'screen-result',
+  uploading: 'screen-uploading',
+  error: 'screen-error',
+  share: 'screen-share',
   paused: 'screen-paused'
 };
 
@@ -31,7 +35,7 @@ const state = {
   defaultFrame: null,  // shown on the preview and first on CHOOSE
   stream: null,
   raw: null,           // full-resolution capture, kept until the guest is done
-  photoUrl: null
+  photo: null          // the finished JPEG
 };
 
 function el(id) { return document.getElementById(id); }
@@ -61,10 +65,11 @@ function restartTimer() {
     state.timer = setTimeout(retryCamera, state.config.cameraRetrySeconds * ONE_SECOND_MS);
     return;
   }
+  const seconds = state.screen === 'share' ? state.config.shareScreenSeconds : state.config.idleTimeoutSeconds;
   state.timer = setTimeout(function () {
     console.info('[idle] no touch on ' + state.screen + ' — back to attract');
     go('attract');
-  }, state.config.idleTimeoutSeconds * ONE_SECOND_MS);
+  }, seconds * ONE_SECOND_MS);
 }
 
 function stopCamera() {
@@ -75,16 +80,16 @@ function stopCamera() {
 
 // Nothing of the guest stays in memory once they leave (CLAUDE.md §10).
 function clearPhoto() {
-  if (state.photoUrl) URL.revokeObjectURL(state.photoUrl);
-  state.photoUrl = null;
-  el('result-photo').removeAttribute('src');
+  state.photo = null;
+  el('qr').width = 0;
+  el('share-url').textContent = '';
   clearChoices();
   if (state.raw) state.raw.width = 0;
   state.raw = null;
 }
 
 async function startSession() {
-  if (['attract', 'choose', 'result'].indexOf(state.screen) === -1) return;
+  if (state.screen !== 'attract' && state.screen !== 'choose') return;
   go('starting');
   const step = state.step;
   try {
@@ -135,13 +140,12 @@ async function takePhoto() {
   }
   try {
     state.raw = captureFrame(el('preview-video'));
-    stopCamera(); // heat, and the guest isn't filmed while looking at the result
+    stopCamera(); // heat, and the guest isn't filmed while choosing
     if (state.raw.width === 0) throw new Error('camera gave an empty frame');
-    if (state.frames.length > 1) showChoices();
-    else await showResult(state.defaultFrame, step);
+    showChoices();
   } catch (err) {
     console.error('[capture] failed', err);
-    if (step === state.step) go('attract');
+    go('attract');
   }
 }
 
@@ -156,26 +160,39 @@ function showChoices() {
 async function useChoice() {
   if (state.screen !== 'choose') return;
   const frame = chosenFrame();
-  go('composing');
+  go('uploading');
   const step = state.step;
+  const started = performance.now();
   try {
-    await showResult(frame, step);
+    const photo = await composePhoto(state.raw, frame);
+    if (step !== state.step) return;
+    console.info('[compose] ' + state.raw.width + 'x' + state.raw.height + ' -> JPEG ' +
+      Math.round(photo.size / 1024) + ' KB in ' + Math.round(performance.now() - started) + ' ms');
+    state.photo = photo;
   } catch (err) {
     console.error('[compose] failed', err);
     if (step === state.step) go('attract');
+    return;
   }
+  sendPhoto();
 }
 
-async function showResult(frame, step) {
+// Also what "Try again" does: the finished photo is still in memory.
+async function sendPhoto() {
+  go('uploading');
+  const step = state.step;
   const started = performance.now();
-  const size = state.raw.width + 'x' + state.raw.height;
-  const blob = await composePhoto(state.raw, frame);
-  if (step !== state.step) return;
-  console.info('[compose] ' + size + ' -> JPEG ' +
-    Math.round(blob.size / 1024) + ' KB in ' + Math.round(performance.now() - started) + ' ms');
-  state.photoUrl = URL.createObjectURL(blob);
-  el('result-photo').src = state.photoUrl;
-  go('result');
+  try {
+    const url = await uploadPhoto(state.config, state.photo, function () { return step === state.step; });
+    if (step !== state.step) return;
+    drawQr(el('qr'), url);
+    el('share-url').textContent = url.replace('https://', '');
+    console.info('[upload] link ready in ' + Math.round(performance.now() - started) + ' ms');
+    go('share');
+  } catch (err) {
+    console.error('[upload] gave up', err);
+    if (step === state.step) go('error');
+  }
 }
 
 // Places the live preview exactly where the photo will sit in the frame, frame on top.
@@ -200,11 +217,13 @@ async function start() {
     state.defaultFrame = state.frames.find(function (f) { return f.id === setup.event.defaultFrame; }) ||
       state.frames[0];
     layoutPreview(state.defaultFrame);
+    if (state.frames.length === 1) el('choose-hint').textContent = 'Happy with your photo?';
     el('screen-attract').addEventListener('click', startSession);
     el('btn-take').addEventListener('click', takePhoto);
     el('btn-choose-retake').addEventListener('click', startSession);
     el('btn-use').addEventListener('click', useChoice);
-    el('btn-retake').addEventListener('click', startSession);
+    el('btn-again').addEventListener('click', function () { if (state.screen === 'error') sendPhoto(); });
+    el('btn-over').addEventListener('click', function () { go('attract'); });
     el('btn-done').addEventListener('click', function () { go('attract'); });
     document.addEventListener('pointerdown', function () {
       if (state.screen !== 'paused') restartTimer(); // a tap must not delay the camera retry

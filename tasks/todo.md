@@ -11,7 +11,7 @@ the current one passes there. Commit at the end of every phase.
 
 - [x] **Static host** (before Phase 1): GitHub Pages can only publish the repo root or `/docs`. Publish `/public`
       with a small GitHub Actions workflow, or use another host? **Decided: Pages + Actions workflow.**
-- [x] **Server host** (before Phase 4): Cloudflare Workers + KV, free tier. Address: set at the first deploy.
+- [x] **Server host** (before Phase 4): Cloudflare Workers + KV, free tier. Address: https://gobe-photobooth.gobe-booth.workers.dev
 - [ ] **Photo storage outside the UAE** (before any event): client to confirm Cloudflare's global storage is acceptable.
 - [ ] **Camera resolution** (Phase 1): owner's test result for `camera.width/height` over HTTPS.
 - [x] **Real frame artwork** (Phase 3): owner supplied three: Al Shera Exhibition, Move to Al Shera, Rutab Season.
@@ -78,19 +78,21 @@ _(Laptop, fake camera and simulated touch: all pass, using the `default` event w
       `GET /p/:id` mobile page with a big "Save photo" button; KV deletes photos after `retentionHours`.
 - [x] Uploads limited to the screen app's origin.
 - [x] Tests (`node --test`): upload accepts a JPEG, rejects non-JPEG and >5 MB; photos get a 24-hour expiry.
-- [ ] Deploy on HTTPS.
+- [x] Deploy on HTTPS → https://gobe-photobooth.gobe-booth.workers.dev
 
 **Check:** upload from a laptop with curl; open `/p/<id>` on a phone and save the photo.
 
 ## Phase 5 — Upload + QR
 
-- [ ] UPLOADING: POST to `uploadUrl`, 10 s timeout, 3 tries with 2 s gaps.
-- [ ] ERROR screen with "Try again" / "Start over".
-- [ ] SHARE: QR from the returned URL with the vendored `public/vendor/qrcode.min.js`, ≥ 500×500,
+- [x] UPLOADING: POST to `uploadUrl`, 10 s timeout, 3 tries with 2 s gaps.
+- [x] ERROR screen with "Try again" / "Start over".
+- [x] SHARE: QR from the returned URL with the vendored `public/vendor/qrcode.js`, ≥ 500×500,
       black on white, quiet margin, short URL text below; auto-return after `shareScreenSeconds`.
 
 **Check on robot:** capture → QR < 5 s; QR scans first try from 50 cm on iPhone + Android;
 Wi-Fi pulled mid-upload → ERROR → "Try again" works once the network is back.
+
+_(Laptop, stand-in server: all pass, QR read by a decoder from a screenshot. Robot and real phones: pending.)_
 
 ## Phase 6 — Finishing touches
 
