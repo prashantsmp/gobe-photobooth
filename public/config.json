@@ -1,5 +1,5 @@
 {
-  "activeEvent": "default",
+  "activeEvent": "rutab-season",
   "uploadUrl": "https://<host>/upload",
   "camera": {
     "labelMatch": "2bc5:0511",

@@ -13,7 +13,7 @@ the current one passes there. Commit at the end of every phase.
       with a small GitHub Actions workflow, or use another host? **Decided: Pages + Actions workflow.**
 - [ ] **Server host + domain** (before Phase 4): where does `server/server.js` run, and on what HTTPS domain?
 - [ ] **Camera resolution** (Phase 1): owner's test result for `camera.width/height` over HTTPS.
-- [ ] **Real frame artwork** (Phase 3): until then we use placeholder frames we generate ourselves.
+- [x] **Real frame artwork** (Phase 3): owner supplied three: Al Shera Exhibition, Move to Al Shera, Rutab Season.
 - [ ] **Autostart approval** (Phase 7): owner/vendor OK to add the autostart file to this robot.
 - [ ] **Arabic UI**: out of scope unless the owner asks (§12).
 
@@ -62,7 +62,8 @@ compose 338 ms. Robot: pending.)_
 
 - [ ] CHOOSE FRAME screen: swipe between active frames, re-compose from the same raw photo.
 - [ ] Skip the screen when only one frame is active; cap at 6 frames.
-- [ ] Second placeholder event to prove switching occasion = config + PNGs only.
+- [x] More events to prove switching occasion = config + PNGs only: `al-shera-exhibition`, `move-to-al-shera`,
+      `rutab-season`. _(Laptop, fake camera: passed. Robot: pending.)_
 
 **Check on robot:** swiping is smooth with touch; switching `activeEvent` changes frames with zero code change.
 

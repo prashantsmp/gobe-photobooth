@@ -82,10 +82,13 @@ html, body {
 .cue, .countdown {
   position: absolute;
   top: 24px;
-  left: 0;
-  width: 1080px;
+  left: 50%;
+  transform: translateX(-50%);
   margin: 0;
-  text-align: center;
+  padding: 12px 48px;
+  border-radius: 48px;
+  background: #faf9f7; /* keeps the text readable over any frame artwork */
+  white-space: nowrap;
   color: var(--text);
 }
 
