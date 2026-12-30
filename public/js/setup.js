@@ -4,12 +4,23 @@ import { CANVAS } from './compose.js';
 
 const MAX_FRAMES = 6; // more is a worse experience, not a better one (CLAUDE.md §4.4)
 
-async function fetchJson(path) {
-  const response = await fetch(path, { cache: 'no-store' });
-  if (!response.ok) {
-    throw new Error('Could not load ' + path + ' (HTTP ' + response.status + ')');
+// isOffline marks a dropped connection, which is worth retrying, unlike a missing or broken file.
+async function download(path, options) {
+  let response;
+  let body;
+  try {
+    response = await fetch(path, options);
+    body = await response.blob();
+  } catch (err) {
+    throw Object.assign(new Error('Connection dropped loading ' + path), { isOffline: true });
   }
-  return response.json();
+  if (!response.ok) throw new Error('Could not load ' + path + ' (HTTP ' + response.status + ')');
+  return body;
+}
+
+async function fetchJson(path) {
+  const body = await download(path, { cache: 'no-store' });
+  return JSON.parse(await body.text());
 }
 
 // Why a frame can't be used, or null when it is fine.
@@ -37,6 +48,7 @@ async function checkFrame(id, allFrames) {
     if (problem) throw new Error(problem);
     return Object.assign({}, frame, { image: image });
   } catch (err) {
+    if (err.isOffline) throw err; // start again rather than run all day without the frame
     console.warn('[frames] "' + id + '" skipped: ' + err.message);
     return null;
   }
@@ -53,6 +65,7 @@ async function loadFrames(ids) {
     }
     return usable.slice(0, MAX_FRAMES);
   } catch (err) {
+    if (err.isOffline) throw err;
     console.warn('[frames] could not read the frame list — using a plain photo', err);
     return [];
   }
@@ -64,11 +77,12 @@ export async function loadSetup() {
   return { config: config, event: event, frames: await loadFrames(event.frames) };
 }
 
-function loadImage(src) {
+async function loadImage(src) {
+  const url = URL.createObjectURL(await download(src));
   return new Promise(function (resolve, reject) {
     const image = new Image();
     image.onload = function () { resolve(image); };
-    image.onerror = function () { reject(new Error('Could not load image ' + src)); };
-    image.src = src;
+    image.onerror = function () { reject(new Error('not a readable image')); };
+    image.src = url; // kept for the life of the page: the preview shows it too
   });
 }

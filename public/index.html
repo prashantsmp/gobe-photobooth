@@ -4,7 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=1080, initial-scale=1, user-scalable=no">
   <title>Photobooth</title>
-  <link rel="stylesheet" href="style.css">
+  <script>
+    // Reloads the page if any part of it failed to load, once the site can be reached again.
+    // Inline so it works when app.js never arrives; a fixed time because config.json may be what is missing.
+    var retryTimer;
+    function retryLoad() {
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(function () {
+        fetch(location.href, { cache: 'no-store' }).then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          location.reload();
+        }).catch(retryLoad);
+      }, 10000);
+    }
+  </script>
+  <link rel="stylesheet" href="style.css" onerror="retryLoad()">
 </head>
 <body>
   <div id="app">
@@ -47,6 +61,6 @@
       <p class="tap-hint">We'll be back in a moment.</p>
     </section>
   </div>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js" onerror="retryLoad()"></script>
 </body>
 </html>

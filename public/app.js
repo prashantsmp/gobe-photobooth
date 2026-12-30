@@ -186,7 +186,7 @@ function layoutPreview(frame) {
   video.style.width = frame.window.w + 'px';
   video.style.height = frame.window.h + 'px';
   video.style.objectPosition = (FOCUS.x * 100) + '% ' + (FOCUS.y * 100) + '%';
-  if (frame.image) el('preview-frame').src = 'frames/' + frame.file;
+  if (frame.image) el('preview-frame').src = frame.image.src;
 }
 
 async function start() {
@@ -214,6 +214,7 @@ async function start() {
     console.error('[setup]', err);
     el('event-title').textContent = 'Photobooth';
     el('attract-message').textContent = 'Starting up…';
+    window.retryLoad(); // in index.html
   }
 }
 
