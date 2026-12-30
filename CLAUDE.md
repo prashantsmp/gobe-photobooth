@@ -335,7 +335,8 @@ If you think one of these is needed, write down why and ask. Do not build it.
 /public     # the published folder — this is what the static host serves
   index.html  style.css  config.json
   app.js    # screen flow (ES module entry)
-  js/       # one job per file: setup.js (load config/event/frames), camera.js, compose.js
+  js/       # one job per file: setup.js (load config/event/frames), camera.js, compose.js,
+            # choose.js (frame picker), upload.js, qr.js, sound.js
   vendor/qrcode.js
   frames/   (see §4)
   events/   (see §4)

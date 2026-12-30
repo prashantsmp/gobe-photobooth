@@ -12,7 +12,7 @@ the current one passes there. Commit at the end of every phase.
 - [x] **Static host** (before Phase 1): GitHub Pages can only publish the repo root or `/docs`. Publish `/public`
       with a small GitHub Actions workflow, or use another host? **Decided: Pages + Actions workflow.**
 - [x] **Server host** (before Phase 4): Cloudflare Workers + KV, free tier. Address: https://gobe-photobooth.gobe-booth.workers.dev
-- [ ] **Photo storage outside the UAE** (before any event): client to confirm Cloudflare's global storage is acceptable.
+- [x] **Photo storage outside the UAE**: owner decided DEWA's approval is not needed, because it is an external event.
 - [ ] **Camera resolution** (Phase 1): owner's test result for `camera.width/height` over HTTPS.
 - [x] **Real frame artwork** (Phase 3): owner supplied three: Al Shera Exhibition, Move to Al Shera, Rutab Season.
 - [ ] **Autostart approval** (Phase 7): owner/vendor OK to add the autostart file to this robot.
@@ -103,8 +103,10 @@ _(Laptop, stand-in server: all pass, QR read by a decoder from a screenshot. Rob
 
 ## Phase 6 — Finishing touches
 
-- [ ] Countdown beep + shutter sound at `soundVolume`.
-- [ ] Final copy and layout check: buttons in the y = 700–1500 band.
+- [x] Countdown beep + shutter sound at `soundVolume` (0 = silent).
+- [x] Final copy and layout check: buttons in the y = 700–1500 band.
+
+_(Laptop: all pass. Robot: pending — set `soundVolume` by ear at the venue.)_
 
 ## Phase 7 — Install on the robot (after owner/vendor OK)
 

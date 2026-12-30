@@ -10,6 +10,7 @@ import { composePhoto, drawPhoto, NO_FRAME, FOCUS } from './js/compose.js';
 import { drawChoices, centreOn, chosenFrame, clearChoices } from './js/choose.js';
 import { uploadPhoto } from './js/upload.js';
 import { drawQr } from './js/qr.js';
+import { startSound, stopSound, beep, shutter } from './js/sound.js';
 
 const ONE_SECOND_MS = 1000;
 const REVIEW = { w: 648, h: 1152 }; // same as .review-photo in style.css
@@ -52,7 +53,10 @@ function go(screen) {
     stopCamera();
     clearPhoto();
   }
-  if (screen === 'attract' || screen === 'paused') state.frame = state.defaultFrame;
+  if (screen === 'attract' || screen === 'paused') {
+    state.frame = state.defaultFrame;
+    stopSound();
+  }
   document.querySelectorAll('.screen').forEach(function (section) {
     section.classList.toggle('is-active', section.id === SECTIONS[screen]);
   });
@@ -101,6 +105,7 @@ function showFrames() {
 
 function begin() {
   if (state.screen !== 'attract') return;
+  startSound();
   if (state.frames.length > 1) showFrames();
   else startSession();
 }
@@ -158,11 +163,13 @@ async function takePhoto() {
   const step = state.step;
   for (let n = state.config.countdownSeconds; n > 0; n--) {
     el('countdown').textContent = String(n);
+    beep(state.config.soundVolume);
     await sleep(ONE_SECOND_MS);
     if (step !== state.step) return;
   }
   try {
     state.raw = captureFrame(el('preview-video'));
+    shutter(state.config.soundVolume);
     stopCamera(); // heat, and the guest isn't filmed on the review screen
     if (state.raw.width === 0) throw new Error('camera gave an empty frame');
     showReview();
