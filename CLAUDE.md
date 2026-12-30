@@ -10,7 +10,7 @@ This project deliberately does **not** use the global DAK stack (Vue + FastAPI +
 `PROJECT.md`/`CONVENTIONS.md`). Reasons:
 - The screen app runs on **Chromium 91** on an ARM robot (§2, §6). A plain static site with no build step and
   vendored libraries is the safest thing that runs there; a modern SPA toolchain adds risk with no gain.
-- The backend is one upload endpoint with no database (§8) — a one-file Express server is enough.
+- The backend is one upload endpoint with no database (§8) — a small Cloudflare Worker is enough.
 - The QR code is **black on white** on purpose (scan reliability beats the warm-neutral palette).
 - Planning lives in `tasks/todo.md` and `tasks/lessons.md` instead of `PROJECT.md`/`CONVENTIONS.md`.
 
@@ -225,12 +225,16 @@ Keep the robot footprint tiny and removable.
 
 GitHub Pages can't receive uploads, so a small server is needed for the QR link.
 
-- Node.js + Express, **one file** (`server/server.js`). HTTPS. Public internet (guests are on mobile data).
-- `POST /upload` → saves JPEG as `<random 22-char id>.jpg` → returns `{ url: "https://<host>/p/<id>" }`.
-- `GET /p/:id` → tiny mobile page showing the photo with a big "Save photo" button.
-- Hourly job deletes photos older than `retentionHours` (default 24).
+- **Cloudflare Worker + KV storage** (free tier), in `server/`: `worker.js` (requests) and `page.js` (guest page).
+  Chosen over Express because free Node hosts sleep when idle and lose saved files.
+- `POST /upload` → saves the JPEG under a random 22-char id → returns `{ url: "https://<host>/p/<id>" }`.
+  Only accepts the booth's own web addresses (`BOOTH_ORIGINS` in `worker.js`).
+- `GET /p/:id` → tiny mobile page showing the photo with a big "Save photo" button. It keeps trying for 90 s,
+  because a new KV entry can take up to a minute to reach every location.
+- KV deletes each photo by itself after `retentionHours` (default 24). No clean-up job.
 - Max upload size 5 MB. Reject anything that isn't a JPEG.
-- No database. No listing page. No guessable IDs.
+- No listing page. No guessable IDs. Request logs stay off: they would record IP addresses and photo links.
+- Free limits: 1,000 photos a day, 1 GB stored.
 
 ---
 
@@ -250,6 +254,7 @@ Every timer, size, and URL lives here. No magic numbers in code.
   },
   "countdownSeconds": 3,
   "idleTimeoutSeconds": 60,
+  "cameraRetrySeconds": 10,
   "shareScreenSeconds": 60,
   "soundVolume": 0.6,
   "retentionHours": 24
@@ -257,8 +262,9 @@ Every timer, size, and URL lives here. No magic numbers in code.
 ```
 `camera.width/height` are placeholders until the resolution test is done. Owner fills them in.
 
-`config.json` is the single source for both apps: the screen app fetches it, and `server/server.js` reads
-`../public/config.json` at startup for `retentionHours`. Don't copy the value into the server.
+`config.json` is the single source for both apps: the screen app fetches it, and `server/worker.js` builds in
+`retentionHours` from `../public/config.json`. Don't copy the value into the server. After changing it, deploy the
+server again.
 
 ---
 
@@ -329,7 +335,7 @@ If you think one of these is needed, write down why and ask. Do not build it.
   frames/   (see §4)
   events/   (see §4)
 /server     # not published; deployed separately
-  server.js
+  worker.js  page.js  wrangler.jsonc  package.json
 /tests      # node --test, for the parts that don't need a browser (e.g. crop maths)
 /tasks
   todo.md  lessons.md

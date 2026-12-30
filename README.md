@@ -13,6 +13,17 @@ npm test          # node --test, no dependencies to install
 Open http://localhost:3100. Localhost counts as a secure page, so the camera works without HTTPS.
 Open the browser console to see the camera size actually delivered and how long composing took.
 
+## Photo download server
+
+`server/` is a Cloudflare Worker that stores photos for 24 hours and shows them on the guest's phone.
+
+```
+cd server
+npm install
+npm run dev       # http://localhost:8791, storage kept on this computer
+npm run deploy    # puts it online; needs `npx wrangler login` once
+```
+
 ## Publish
 
 Every push to `main` publishes the `public/` folder to GitHub Pages (`.github/workflows/pages.yml`).

@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "gobe-photobooth",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  // No id: the first deploy creates the storage and links it.
+  "kv_namespaces": [{ "binding": "PHOTOS" }],
+  // Keep our own error lines only. Request logs would record guests' IP addresses and photo links.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+}

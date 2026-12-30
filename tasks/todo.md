@@ -11,7 +11,8 @@ the current one passes there. Commit at the end of every phase.
 
 - [x] **Static host** (before Phase 1): GitHub Pages can only publish the repo root or `/docs`. Publish `/public`
       with a small GitHub Actions workflow, or use another host? **Decided: Pages + Actions workflow.**
-- [ ] **Server host + domain** (before Phase 4): where does `server/server.js` run, and on what HTTPS domain?
+- [x] **Server host** (before Phase 4): Cloudflare Workers + KV, free tier. Address: set at the first deploy.
+- [ ] **Photo storage outside the UAE** (before any event): client to confirm Cloudflare's global storage is acceptable.
 - [ ] **Camera resolution** (Phase 1): owner's test result for `camera.width/height` over HTTPS.
 - [x] **Real frame artwork** (Phase 3): owner supplied three: Al Shera Exhibition, Move to Al Shera, Rutab Season.
 - [ ] **Autostart approval** (Phase 7): owner/vendor OK to add the autostart file to this robot.
@@ -54,6 +55,7 @@ compose 338 ms. Robot: pending.)_
 - [x] PAUSED screen when the track ends or `NotReadableError`; retry every 10 s; recover to ATTRACT.
 - [x] Frame validation at load (§4.5): missing / wrong size / window outside the canvas → skip and log;
       no valid frames → plain photo.
+- [x] Start-up retry: if the connection drops while loading, reload once the site is reachable (every 10 s).
 - [x] Clean-up on return to ATTRACT: clear canvases, revoke blob URLs.
 
 **Check on robot:** start a telepresence call mid-session → PAUSED → recovers. Broken frame file is skipped.
@@ -72,11 +74,10 @@ _(Laptop, fake camera and simulated touch: all pass, using the `default` event w
 
 ## Phase 4 — Backend
 
-- [ ] `server/server.js` (Express, one file): `POST /upload` (JPEG only, max 5 MB, random 22-char id),
-      `GET /p/:id` mobile page with a big "Save photo" button, hourly cleanup using `retentionHours`
-      read from `../public/config.json`.
-- [ ] CORS limited to the screen app's origin.
-- [ ] Tests (`node --test`): upload accepts a JPEG, rejects non-JPEG and >5 MB; old files are deleted.
+- [x] `server/worker.js` (Cloudflare Worker + KV): `POST /upload` (JPEG only, max 5 MB, random 22-char id),
+      `GET /p/:id` mobile page with a big "Save photo" button; KV deletes photos after `retentionHours`.
+- [x] Uploads limited to the screen app's origin.
+- [x] Tests (`node --test`): upload accepts a JPEG, rejects non-JPEG and >5 MB; photos get a 24-hour expiry.
 - [ ] Deploy on HTTPS.
 
 **Check:** upload from a laptop with curl; open `/p/<id>` on a phone and save the photo.
